@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Transformasi Geometri — Interactive</title>
+  <style>
+    :root{--bg:#0f172a;--panel:#0b1220;--muted:#94a3b8;--accent:#60a5fa;--accent-2:#7c3aed;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Helvetica,Arial}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#071023);color:#e6eef8;display:flex;min-height:100vh}
+    .sidebar{width:420px;padding:20px;backdrop-filter:blur(6px);background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-right:1px solid rgba(255,255,255,0.03)}
+    h1{font-size:18px;margin:0 0 12px}
+    .section{margin-bottom:14px;padding:12px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,0.03)}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    .points{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .point-card{padding:8px;background:rgba(255,255,255,0.015);border:1px solid rgba(255,255,255,0.02);border-radius:8px}
+    .point-row{display:flex;gap:6px;align-items:center}
+    input[type="number"],input[type="text"],select{width:100%;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .small{font-size:13px}
+    .controls{display:flex;gap:8px}
+    button{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;padding:8px 10px;border-radius:8px;color:#012;cursor:pointer}
+    button.secondary{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04)}
+    .canvas-wrap{flex:1;padding:16px;display:flex;flex-direction:column;gap:8px}
+    .stage{flex:1;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#07102a,#041025);display:flex;align-items:center;justify-content:center;padding:12px}
+    .svg-canvas{background:#081024;border-radius:8px}
+    .legend{display:flex;gap:10px;align-items:center}
+    .chip{padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.02);font-size:13px;color:var(--muted)}
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:8px;align-items:center}
+    .toggle{display:inline-flex;align-items:center;gap:8px}
+    footer{font-size:12px;color:var(--muted);padding:8px}
+    @media(max-width:920px){.sidebar{width:100%;position:relative}body{flex-direction:column}.canvas-wrap{order:2}}
+    select {
+  width: 100%;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background-color: rgba(255,255,255,0.1);
+  color: #fff;
+  font-size: 14px;
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  background-color: rgba(255,255,255,0.15);
+}
+
+option {
+  background-color: #0f172a;
+  color: #e6eef8;
+}
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <h1>Transformasi Geometri — FATHAN FADLI MASAGUS</h1>
+    <p class="muted">Masukkan titik A, B, C, D — aktifkan/ nonaktifkan. Terapkan translasi, dilatasi, refleksi, atau rotasi. </p>
+
+    <div class="section">
+      <label class="small">Titik (koordinat kartesius)</label>
+      <div class="points" id="pointsContainer">
+        <!-- Point cards injected by JS -->
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Transformasi</label>
+      <div style="display:grid;gap:8px">
+        <select id="transformType">
+          <option value="translate">Translasi (geser)</option>
+          <option value="scale">Dilatasi (skala)</option>
+          <option value="reflect">Refleksi</option>
+          <option value="rotate">Rotasi</option>
+        </select>
+
+        <div id="panelTranslate" class="panelRows">
+          <label class="small">Δx, Δy</label>
+          <div class="row">
+            <input type="number" id="tx" placeholder="dx" step="any" value="0">
+            <input type="number" id="ty" placeholder="dy" step="any" value="0">
+          </div>
+        </div>
+
+        <div id="panelScale" class="panelRows" style="display:none">
+          <label class="small">Faktor skala (k) dan pusat skala</label>
+          <div class="row">
+            <input type="number" id="scaleK" placeholder="k" step="any" value="1">
+            <input type="number" id="scaleCx" placeholder="cx" step="any" value="0">
+            <input type="number" id="scaleCy" placeholder="cy" step="any" value="0">
+          </div>
+        </div>
+
+        <div id="panelReflect" class="panelRows" style="display:none">
+          <label class="small">Refleksi terhadap</label>
+          <select id="reflectType">
+            <option value="x">sumbu x</option>
+            <option value="y">sumbu y</option>
+            <option value="origin">titik asal (origin)</option>
+            <option value="y=x">garis y = x</option>
+            <option value="y=-x">garis y = -x</option>
+            <option value="x=h">garis x = h</option>
+            <option value="y=h">garis y = h</option>
+          </select>
+        </div>
+
+        <div id="panelRotate" class="panelRows" style="display:none">
+          <label class="small">Sudut (derajat) dan pusat rotasi</label>
+          <div class="row">
+            <input type="number" id="angle" placeholder="derajat (positif ccw)" step="any" value="0">
+            <input type="number" id="rotCx" placeholder="cx" step="any" value="0">
+            <input type="number" id="rotCy" placeholder="cy" step="any" value="0">
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="applyBtn">Terapkan</button>
+          <button class="secondary" id="resetBtn">Reset</button>
+          <button class="secondary" id="clearTransBtn">Hapus Transformasi</button>
+        </div>
+
+        <div class="row">
+          <label class="small"></label>
+          <div class="legend">
+            <span class="chip" id="showOriginal"></span>
+            <span class="chip" id="showTransformed"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <label class="small">Pengaturan Kanvas</label>
+      <div class="row">
+        <label class="small">Skala (px per unit)</label>
+        <input type="number" id="scalePx" value="30">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="small">Grid size (units)</label>
+        <input type="number" id="gridSize" value="10">
+      </div>
+    </div>
+
+    <footer>Tip: nonaktifkan titik yang tidak digunakan. Anda dapat memasukkan 1–4 titik bebas.</footer>
+  </aside>
+
+  <main class="canvas-wrap">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div class="muted">FATHAN, FADLI, MASAGUS</div>
+      <div class="row">
+        <div class="chip">A: merah</div>
+        <div class="chip">B: hijau</div>
+        <div class="chip">C: kuning</div>
+        <div class="chip">D: cyan</div>
+      </div>
+    </div>
+    <div class="stage">
+      <svg id="svg" class="svg-canvas" width="900" height="600" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </main>
+
+  <script>
+    // --- Utilities ---
+    const svg = document.getElementById('svg');
+    const WIDTH = 900, HEIGHT = 600;
+    const center = {x: WIDTH/2, y: HEIGHT/2};
+
+    // Points data model
+    const initialPoints = {
+      A:{label:'A',x:-3,y:2,enabled:true,color:'#ef4444'},
+      B:{label:'B',x:2,y:1,enabled:true,color:'#10b981'},
+      C:{label:'C',x:4,y:-2,enabled:true,color:'#f59e0b'},
+      D:{label:'D',x:-1,y:-3,enabled:true,color:'#06b6d4'}
+    };
+
+    let points = JSON.parse(JSON.stringify(initialPoints));
+    let transformed = null; // will hold transformed points
+
+    // DOM refs
+    const pointsContainer = document.getElementById('pointsContainer');
+    const transformType = document.getElementById('transformType');
+    const panelTranslate = document.getElementById('panelTranslate');
+    const panelScale = document.getElementById('panelScale');
+    const panelReflect = document.getElementById('panelReflect');
+    const panelRotate = document.getElementById('panelRotate');
+    const applyBtn = document.getElementById('applyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const clearTransBtn = document.getElementById('clearTransBtn');
+    const showOriginal = document.getElementById('showOriginal');
+    const showTransformed = document.getElementById('showTransformed');
+    const scalePxInput = document.getElementById('scalePx');
+    const gridSizeInput = document.getElementById('gridSize');
+
+    // Create point inputs
+    function makePointCard(key, p){
+      const card = document.createElement('div'); card.className='point-card';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong>${p.label}</strong>
+          <label style="font-size:13px"><input type="checkbox" data-point="${key}" ${p.enabled? 'checked':''}> aktif</label>
+        </div>
+        <div class="point-row">
+          <input type="number" step="any" data-coord="x" data-point="${key}" value="${p.x}" placeholder="x">
+          <input type="number" step="any" data-coord="y" data-point="${key}" value="${p.y}" placeholder="y">
+        </div>
+      `;
+      return card;
+    }
+
+    function renderPointInputs(){
+      pointsContainer.innerHTML='';
+      for(const k of Object.keys(points)){
+        pointsContainer.appendChild(makePointCard(k,points[k]));
+      }
+    }
+
+    // Matrix helpers
+    function applyMatrix(pt, m){
+      // m is 3x3
+      const x = pt.x, y=pt.y;
+      return {x: m[0]*x + m[1]*y + m[2], y: m[3]*x + m[4]*y + m[5]};
+    }
+
+    function translateMatrix(dx,dy){return [1,0,dx,0,1,dy];}
+    function scaleMatrix(k){return [k,0,0,0,k,0];}
+    function reflectMatrix(type){
+      if(type==='x') return [1,0,0,0,-1,0];
+      if(type==='y') return [-1,0,0,0,1,0];
+      if(type==='origin') return [-1,0,0,0,-1,0];
+      if(type==='y=x') return [0,1,0,1,0,0];
+      if(type==='y=-x')return[0,-1,0,-1,0,0];
+      if(type==='x=h')return[-1,0,2*h,0,1,0];
+      if(type==='y=h')return[1,0,0,0,-1,2*h];
+      return [1,0,0,0,1,0];
+    }
+    function rotateMatrix(theta){ // theta in radians
+      const c=Math.cos(theta), s=Math.sin(theta);
+      return [c,-s,0,s,c,0];
+    }
+
+    // Combine two affine matrices (a then b) => m = b * a
+    function combine(a,b){
+      // both arrays length 6 representing 3x3 affine: [a,b,c,d,e,f] => [[a,b,c],[d,e,f],[0,0,1]]
+      const [a0,a1,a2,a3,a4,a5]=a; const [b0,b1,b2,b3,b4,b5]=b;
+      return [
+        b0*a0 + b1*a3, b0*a1 + b1*a4, b0*a2 + b1*a5 + b2,
+        b3*a0 + b4*a3, b3*a1 + b4*a4, b3*a2 + b4*a5 + b5
+      ];
+    }
+
+    // Transform all active points by matrix m (about optional center cx,cy for scale/rotate)
+    function transformPoints(m, centerOffset){
+      const res = {};
+      for(const k of Object.keys(points)){
+        if(!points[k].enabled) continue;
+        let p = {x:points[k].x, y:points[k].y};
+        if(centerOffset){ // translate to center, apply m, translate back
+          const toCenter = translateMatrix(-centerOffset.x, -centerOffset.y);
+          const back = translateMatrix(centerOffset.x, centerOffset.y);
+          const total = combine(toCenter, m);
+          const total2 = combine(total, back);
+          p = applyMatrix(p, total2);
+        } else {
+          p = applyMatrix(p, m);
+        }
+        res[k]=p;
+      }
+      return res;
+    }
+
+    // --- SVG rendering ---
+    function worldToScreen(x,y){
+      const scale = Number(scalePxInput.value)||30;
+      return {sx: center.x + x*scale, sy: center.y - y*scale};
+    }
+
+    function screenToWorld(sx,sy){
+      const scale = Number(scalePxInput.value)||30;
+      return {x: (sx - center.x)/scale, y: (center.y - sy)/scale};
+    }
+
+    function drawGrid(){
+      const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+      const gridSize = Number(gridSizeInput.value)||10; const scale = Number(scalePxInput.value)||30;
+      const step = 1;
+      const unitsX = Math.ceil(WIDTH/scale/2)+2; const unitsY = Math.ceil(HEIGHT/scale/2)+2;
+      // vertical lines
+      for(let i=-unitsX;i<=unitsX;i++){
+        const x = center.x + i*scale*step;
+        const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1',x);line.setAttribute('y1',0);line.setAttribute('x2',x);line.setAttribute('y2',HEIGHT);
+        line.setAttribute('stroke', i%gridSize===0? 'rgba(255,255,255,0.06)':'rgba(255,255,255,0.02)');
+        line.setAttribute('stroke-width', i%gridSize===0?1:0.5);
+        g.appendChild(line);
+      }
+      for(let j=-unitsY;j<=unitsY;j++){
+        const y = center.y + j*scale*step;
+        const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1',0);line.setAttribute('y1',y);line.setAttribute('x2',WIDTH);line.setAttribute('y2',y);
+        line.setAttribute('stroke', j%gridSize===0? 'rgba(255,255,255,0.06)':'rgba(255,255,255,0.02)');
+        line.setAttribute('stroke-width', j%gridSize===0?1:0.5);
+        g.appendChild(line);
+      }
+      // axes
+      const ax = document.createElementNS('http://www.w3.org/2000/svg','line');
+      ax.setAttribute('x1',0);ax.setAttribute('y1',center.y);ax.setAttribute('x2',WIDTH);ax.setAttribute('y2',center.y);
+      ax.setAttribute('stroke','rgba(255,255,255,0.12)');ax.setAttribute('stroke-width',1.2);g.appendChild(ax);
+      const ay = document.createElementNS('http://www.w3.org/2000/svg','line');
+      ay.setAttribute('x1',center.x);ay.setAttribute('y1',0);ay.setAttribute('x2',center.x);ay.setAttribute('y2',HEIGHT);
+      ay.setAttribute('stroke','rgba(255,255,255,0.12)');ay.setAttribute('stroke-width',1.2);g.appendChild(ay);
+      return g;
+    }
+
+    function drawPoints(original=true){
+      const group = document.createElementNS('http://www.w3.org/2000/svg','g');
+      for(const k of Object.keys(points)){
+        const pObj = points[k];
+        if(!pObj.enabled) continue;
+        const p = original ? {x:pObj.x,y:pObj.y} : transformed && transformed[k] ? transformed[k] : null;
+        if(!p) continue;
+        const {sx,sy} = worldToScreen(p.x,p.y);
+        // circle
+        const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        circle.setAttribute('cx',sx);circle.setAttribute('cy',sy);circle.setAttribute('r',6);
+        circle.setAttribute('fill', pObj.color);
+        circle.setAttribute('data-point',k);
+        circle.style.cursor='move';
+        group.appendChild(circle);
+        // label
+        const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+        text.setAttribute('x',sx+10);text.setAttribute('y',sy-10);text.setAttribute('font-size',12);
+        text.textContent = k + ` (${Number(p.x).toFixed(2)}, ${Number(p.y).toFixed(2)})`;
+        text.setAttribute('fill','rgba(230,238,248,0.9)');group.appendChild(text);
+      }
+      return group;
+    }
+
+    function render(){
+      svg.innerHTML='';
+      svg.setAttribute('viewBox',`0 0 ${WIDTH} ${HEIGHT}`);
+      svg.appendChild(drawGrid());
+      if(showOriginal.classList.contains('active')||!showTransformed.classList.contains('active')){
+        svg.appendChild(drawPoints(true));
+      }
+      if(transformed && showTransformed.classList.contains('active')){
+        // draw transformed points slightly larger with stroke
+        for(const k of Object.keys(points)){
+          if(!points[k].enabled) continue;
+          const p = transformed[k]; if(!p) continue;
+          const {sx,sy} = worldToScreen(p.x,p.y);
+          const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+          const circ = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          circ.setAttribute('cx',sx);circ.setAttribute('cy',sy);circ.setAttribute('r',8);
+          circ.setAttribute('fill','none');circ.setAttribute('stroke',points[k].color);circ.setAttribute('stroke-width',2);
+          g.appendChild(circ);
+          const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+          txt.setAttribute('x',sx+10);txt.setAttribute('y',sy+16);txt.setAttribute('font-size',12);
+          txt.setAttribute('fill',points[k].color);
+          txt.textContent = k + "'" + ` (${Number(p.x).toFixed(2)}, ${Number(p.y).toFixed(2)})`;
+          g.appendChild(txt);
+          svg.appendChild(g);
+        }
+      }
+    }
+
+    // --- Interactions ---
+    function wireInputs(){
+      // enable toggles and coordinate inputs
+      pointsContainer.addEventListener('change', (ev)=>{
+        const target = ev.target;
+        const pkey = target.dataset.point;
+        if(!pkey) return;
+        if(target.type==='checkbox'){
+          points[pkey].enabled = target.checked;
+        } else if(target.dataset.coord){
+          const coord = target.dataset.coord; points[pkey][coord] = Number(target.value);
+        }
+        transformed = null; render();
+      });
+
+      // transform type switch
+      transformType.addEventListener('change',(e)=>{
+        panelTranslate.style.display='none';panelScale.style.display='none';panelReflect.style.display='none';panelRotate.style.display='none';
+        const v=e.target.value; if(v==='translate') panelTranslate.style.display='block';
+        if(v==='scale') panelScale.style.display='block';
+        if(v==='reflect') panelReflect.style.display='block';
+        if(v==='rotate') panelRotate.style.display='block';
+      });
+
+      applyBtn.addEventListener('click',()=>{
+        applyTransform();
+      });
+      resetBtn.addEventListener('click',()=>{
+        points = JSON.parse(JSON.stringify(initialPoints)); transformed=null; render(); renderPointInputs();
+      });
+      clearTransBtn.addEventListener('click',()=>{transformed=null;render();});
+
+      // toggle show/hide original/transformed
+      showOriginal.addEventListener('click',()=>{showOriginal.classList.toggle('active');render();});
+      showTransformed.addEventListener('click',()=>{showTransformed.classList.toggle('active');render();});
+
+      // drag points in svg
+      let dragging = null;
+      svg.addEventListener('pointerdown',(e)=>{
+        const target = e.target; if(target.tagName!=='circle') return;
+        const pkey = target.dataset.point; if(!pkey) return;
+        dragging = {pkey, id:target}; svg.setPointerCapture(e.pointerId);
+      });
+      svg.addEventListener('pointermove',(e)=>{
+        if(!dragging) return;
+        const pt = screenToWorld(e.offsetX,e.offsetY);
+        const key = dragging.pkey; points[key].x = Number(pt.x.toFixed(3)); points[key].y = Number(pt.y.toFixed(3));
+        // update inputs
+        const xInput = document.querySelector(`input[data-point="${key}"][data-coord="x"]`);
+        const yInput = document.querySelector(`input[data-point="${key}"][data-coord="y"]`);
+        if(xInput) xInput.value = points[key].x; if(yInput) yInput.value = points[key].y;
+        transformed=null; render();
+      });
+      svg.addEventListener('pointerup',(e)=>{dragging=null;});
+
+      // settings inputs
+      scalePxInput.addEventListener('change',()=>render()); gridSizeInput.addEventListener('change',()=>render());
+    }
+
+    // Compute and apply transform based on UI
+    function applyTransform(){
+      const type = transformType.value;
+      let m=null; let centerOffset=null;
+      if(type==='translate'){
+        const dx = Number(document.getElementById('tx').value)||0;
+        const dy = Number(document.getElementById('ty').value)||0;
+        m = translateMatrix(dx,dy);
+      } else if(type==='scale'){
+        const k = Number(document.getElementById('scaleK').value)||1;
+        const cx = Number(document.getElementById('scaleCx').value)||0;
+        const cy = Number(document.getElementById('scaleCy').value)||0;
+        m = scaleMatrix(k); centerOffset={x:cx,y:cy};
+      } else if(type==='reflect'){
+        const r = document.getElementById('reflectType').value; m = reflectMatrix(r);
+      } else if(type==='rotate'){
+        const deg = Number(document.getElementById('angle').value)||0; const rad = deg*Math.PI/180;
+        const cx = Number(document.getElementById('rotCx').value)||0; const cy = Number(document.getElementById('rotCy').value)||0;
+        m = rotateMatrix(rad); centerOffset={x:cx,y:cy};
+      }
+      transformed = transformPoints(m, centerOffset);
+      render();
+    }
+
+    // init
+    renderPointInputs(); wireInputs();
+    // default toggles active
+    showOriginal.classList.add('active'); showTransformed.classList.add('active');
+    render();
+  </script>
+</body>
+</html>
